@@ -1,0 +1,157 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { @apply border-border; }
+
+  :root {
+    --bg-app: #f8fafc;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --card-bg: rgba(255, 255, 255, 0.7);
+    --card-border: rgba(15, 23, 42, 0.08);
+    --input-bg: rgba(255, 255, 255, 0.85);
+    --input-border: rgba(15, 23, 42, 0.1);
+    --btn-sec-bg: rgba(15, 23, 42, 0.05);
+    --btn-sec-hover: rgba(15, 23, 42, 0.08);
+    --btn-sec-border: rgba(15, 23, 42, 0.1);
+    --btn-sec-text: #0f172a;
+    --border: 214.3 31.8% 91.4%;
+    --bg-gradient: radial-gradient(ellipse at 15% 45%, rgba(242, 133, 36, 0.04) 0%, transparent 62%),
+                   radial-gradient(ellipse at 85% 12%, rgba(139, 92, 246, 0.03) 0%, transparent 55%);
+  }
+
+  .dark {
+    --bg-app: #020617;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --card-bg: rgba(255, 255, 255, 0.04);
+    --card-border: rgba(255, 255, 255, 0.15);
+    --input-bg: rgba(255, 255, 255, 0.05);
+    --input-border: rgba(255, 255, 255, 0.15);
+    --btn-sec-bg: rgba(255, 255, 255, 0.1);
+    --btn-sec-hover: rgba(255, 255, 255, 0.15);
+    --btn-sec-border: rgba(255, 255, 255, 0.2);
+    --btn-sec-text: #ffffff;
+    --border: 217.2 32.6% 17.5%;
+    --bg-gradient: radial-gradient(ellipse at 15% 45%, rgba(242, 133, 36, 0.08) 0%, transparent 62%),
+                   radial-gradient(ellipse at 85% 12%, rgba(139, 92, 246, 0.07) 0%, transparent 55%);
+  }
+
+  body {
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    background-image: var(--bg-gradient);
+    @apply font-sans antialiased transition-colors duration-300;
+    line-height: 1.6;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight;
+  }
+}
+
+@layer components {
+  /* Glass card */
+  .glass-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--card-border);
+    @apply backdrop-blur-xl rounded-2xl shadow-sm transition-all duration-300;
+  }
+
+  /* Primary button */
+  .btn-primary {
+    @apply inline-flex items-center gap-2 px-6 py-3 bg-brand-600 hover:bg-brand-500
+           text-white font-semibold rounded-xl transition-all duration-200
+           shadow-glow hover:shadow-glow-lg hover:-translate-y-0.5 active:translate-y-0
+           disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none;
+  }
+
+  /* Secondary button */
+  .btn-secondary {
+    background-color: var(--btn-sec-bg);
+    border: 1px solid var(--btn-sec-border);
+    color: var(--btn-sec-text);
+    @apply inline-flex items-center gap-2 px-6 py-3 hover:bg-opacity-90
+           font-semibold rounded-xl transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0;
+  }
+
+  /* Danger button */
+  .btn-danger {
+    @apply inline-flex items-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-500
+           text-white font-semibold rounded-xl transition-all duration-200
+           hover:-translate-y-0.5 active:translate-y-0;
+  }
+
+  /* Input field */
+  .input-field {
+    background-color: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: var(--text-primary);
+    @apply w-full px-4 py-3 rounded-xl placeholder-slate-400 focus:outline-none focus:ring-2
+           focus:ring-brand-500 focus:border-transparent transition-all duration-200;
+  }
+  .input-field option {
+    @apply bg-slate-900 text-slate-100;
+  }
+
+  /* Badge */
+  .badge {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold;
+  }
+  .badge-brand   { @apply badge bg-brand-500/10 dark:bg-brand-900/60 text-brand-600 dark:text-brand-300 border border-brand-500/20 dark:border-brand-700/50; }
+  .badge-success { @apply badge bg-emerald-500/10 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-300 border border-emerald-500/20 dark:border-emerald-700/50; }
+  .badge-warning { @apply badge bg-amber-500/10 dark:bg-amber-900/60 text-amber-600 dark:text-amber-300 border border-amber-500/20 dark:border-amber-700/50; }
+  .badge-danger  { @apply badge bg-red-500/10 dark:bg-red-900/60 text-red-600 dark:text-red-300 border border-red-500/20 dark:border-red-700/50; }
+  .badge-info    { @apply badge bg-cyan-500/10 dark:bg-cyan-900/60 text-cyan-600 dark:text-cyan-300 border border-cyan-500/20 dark:border-cyan-700/50; }
+
+  /* Section title */
+  .section-title {
+    color: var(--text-primary);
+    @apply text-3xl md:text-4xl font-display font-bold mb-2 leading-tight transition-colors duration-300;
+  }
+  .section-subtitle {
+    color: var(--text-secondary);
+    @apply text-lg mb-8 transition-colors duration-300;
+  }
+
+  /* Stat card */
+  .stat-card {
+    @apply glass-card p-5 md:p-6 flex flex-col gap-3;
+  }
+
+  /* Nav link */
+  .nav-link {
+    @apply flex items-center gap-3 px-4 py-3 rounded-xl text-slate-500 dark:text-slate-300 hover:text-brand-500 dark:hover:text-white
+           hover:bg-slate-100 dark:hover:bg-white/10 transition-all duration-200 font-medium cursor-pointer;
+  }
+  .nav-link-active {
+    @apply nav-link bg-brand-500/10 dark:bg-brand-600/20 text-brand-600 dark:text-brand-300 border border-brand-500/20 dark:border-brand-600/30;
+  }
+
+  /* Skeleton loader */
+  .skeleton {
+    @apply bg-slate-200 dark:bg-white/5 rounded-lg animate-pulse;
+  }
+
+  /* Scrollbar */
+  .custom-scroll::-webkit-scrollbar       { @apply w-1.5; }
+  .custom-scroll::-webkit-scrollbar-track { @apply bg-transparent; }
+  .custom-scroll::-webkit-scrollbar-thumb { @apply bg-slate-300 dark:bg-white/20 rounded-full; }
+
+  /* Story HTML Content styling */
+  .story-content h3 {
+    color: var(--text-primary);
+    @apply font-semibold text-lg mt-6 mb-2 tracking-wide;
+  }
+  .story-content p {
+    color: var(--text-secondary);
+    @apply mb-4 leading-relaxed;
+  }
+  .story-content strong {
+    color: var(--text-primary);
+    @apply font-bold;
+  }
+}

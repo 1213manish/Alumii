@@ -1,0 +1,20 @@
+.scroll-float {
+  overflow: hidden;
+}
+
+.scroll-float-text {
+  display: inline-block;
+  line-height: 1.5;
+}
+
+.char {
+  display: inline-block;
+}
+
+/* Ensure text gradient clips correctly on transformed inline-block characters */
+.scroll-float-text.text-transparent .char {
+  background-image: inherit;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
