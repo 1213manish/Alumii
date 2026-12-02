@@ -1,76 +1,287 @@
-import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useState, useRef, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Briefcase, BookOpen, LogOut, Menu, X, Search, ChevronRight, ShieldCheck, UserPlus } from 'lucide-react';
+import {
+  LayoutDashboard, Users, Briefcase, Calendar, Star,
+  MessageSquare, BookOpen, Heart, Bell, LogOut, Menu, X,
+  GraduationCap, ChevronRight, Settings, Shield, Sun, Moon
+} from 'lucide-react';
 import useAuthStore from '../store/authStore';
+import { useQuery } from '@tanstack/react-query';
 import api from '../lib/api';
 
 const navItems = [
-  { to:'/jobs', icon:Briefcase, label:'Jobs & internships', studentFirst:true },
-  { to:'/dashboard', icon:LayoutDashboard, label:'Dashboard' },
-  { to:'/directory', icon:Users, label:'Alumni directory' },
-  { to:'/stories', icon:BookOpen, label:'Stories & news' },
+  { to: '/dashboard',  icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/directory',  icon: Users,           label: 'Directory' },
+  { to: '/jobs',       icon: Briefcase,       label: 'Jobs & Internships' },
+  { to: '/events',     icon: Calendar,        label: 'Events' },
+  { to: '/mentorship', icon: Star,            label: 'Mentorship' },
+  { to: '/messages',   icon: MessageSquare,   label: 'Messages' },
+  { to: '/stories',    icon: BookOpen,        label: 'Stories & News' },
+  { to: '/donations',  icon: Heart,           label: 'Give Back' },
 ];
-function titleFor(path) {
-  if (path.startsWith('/admin/jobs')) return 'Job management';
-  if (path.startsWith('/admin')) return 'Admin workspace';
-  if (path.startsWith('/jobs/')) return 'Opportunity details';
-  if (path.startsWith('/jobs')) return 'Jobs & internships';
-  if (path.startsWith('/directory')) return 'Alumni directory';
-  if (path.startsWith('/connections')) return 'Connection requests';
-  if (path.startsWith('/stories')) return 'Stories & news';
-  if (path.startsWith('/profile')) return 'Your profile';
-  return 'Dashboard';
-}
-export default function DashboardLayout() {
-  const [menuOpen,setMenuOpen] = useState(false);
-  const [searchText,setSearchText] = useState('');
-  const location = useLocation();
-  const navigate = useNavigate();
-  const {user,logout,isAdmin} = useAuthStore();
-  const { data: connectionRequests = [] } = useQuery({ queryKey: ['connection-requests'], queryFn: () => api.get('/connections/requests').then(response => response.data), enabled: user?.role === 'alumni', refetchInterval: 60000 });
-  const pendingConnections = connectionRequests.filter(request => request.status === 'pending').length;
-  const signOut=async()=>{await logout();navigate('/login');};
-  const items = user?.role === 'student' ? navItems : [...navItems.filter(item=>!item.studentFirst),navItems[0]];
-  useEffect(()=>{
-    const params=new URLSearchParams(location.search);
-    setSearchText(location.pathname.startsWith('/jobs') ? params.get('search') || '' : '');
-  },[location.pathname,location.search]);
-  const trackTileGlow=(event)=>{
-    if(event.pointerType==='touch') return;
-    const tile=event.target.closest('.pointer-glow');
-    if(!tile||!event.currentTarget.contains(tile)) return;
-    const rect=tile.getBoundingClientRect();
-    tile.style.setProperty('--pointer-x',`${event.clientX-rect.left}px`);
-    tile.style.setProperty('--pointer-y',`${event.clientY-rect.top}px`);
+
+const adminItems = [
+  { to: '/admin',        icon: Shield,  label: 'Admin Dashboard' },
+  { to: '/admin/users',  icon: Users,   label: 'User Management' },
+  { to: '/admin/jobs',   icon: Briefcase, label: 'Job Moderation' },
+  { to: '/admin/events', icon: Calendar, label: 'Event Management' },
+];
+
+export default function DashboardLayout({ isAdmin }) {
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [theme, setTheme] = useState(() => {
+    return localStorage.getItem('theme') || 'dark';
+  });
+
+  const toggleTheme = () => {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    setTheme(nextTheme);
+    localStorage.setItem('theme', nextTheme);
+    if (nextTheme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
   };
-  const submitSearch=(event)=>{
-    event.preventDefault();
-    const value=searchText.trim();
-    navigate(value ? `/jobs?search=${encodeURIComponent(value)}` : '/jobs');
-    setMenuOpen(false);
+
+  const location  = useLocation();
+  const navigate  = useNavigate();
+  const { user, logout, isAdmin: checkAdmin } = useAuthStore();
+
+  const [showNotifDropdown, setShowNotifDropdown] = useState(false);
+  const notifRef = useRef(null);
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (notifRef.current && !notifRef.current.contains(event.target)) {
+        setShowNotifDropdown(false);
+      }
+    }
+    if (showNotifDropdown) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showNotifDropdown]);
+
+  const { data: notifData } = useQuery({
+    queryKey: ['notifications-unread'],
+    queryFn:  () => api.get('/notifications').then(r => r.data.data),
+    refetchInterval: 30000,
+  });
+
+  const { data: recentJobs } = useQuery({
+    queryKey: ['recent-jobs-notification'],
+    queryFn:  () => api.get('/jobs').then(r => r.data.data),
+  });
+
+  const { data: recentEvents } = useQuery({
+    queryKey: ['recent-events-notification'],
+    queryFn:  () => api.get('/events').then(r => r.data.data),
+  });
+
+  const unreadCount = notifData?.data?.filter(n => !n.is_read)?.length || 0;
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
   };
-  return <div className="portal-light min-h-screen">
-    <header className="portal-topbar sticky top-0 z-50 flex h-[76px] items-center gap-3 border-b border-slate-200/70 bg-white/75 px-4 backdrop-blur-2xl sm:gap-5 sm:px-7 lg:px-8">
-      <Link to="/dashboard" className="portal-topbar__brand flex shrink-0 items-center gap-3">
-        <img src="/lpu-logo.jpg" alt="LPU" className="h-10 w-10 rounded-full border border-orange-100 object-contain" />
-        <span className="min-w-0"><strong className="block text-[15px] font-bold tracking-tight text-slate-900">Alumii</strong><span className="hidden text-[11px] text-slate-500 sm:block">Career community</span></span>
-      </Link>
-      <div className="portal-topbar__heading flex min-w-0 items-center gap-3"><button aria-label="Open navigation" onClick={()=>setMenuOpen(true)} className="portal-menu-button rounded-xl border border-slate-200 bg-white/70 p-2 text-slate-600 lg:hidden"><Menu size={19}/></button><div className="min-w-0"><div className="portal-topbar__eyebrow hidden text-[10px] font-bold uppercase tracking-[.17em] text-slate-400 sm:block">Career portal</div><div className="truncate text-[14px] font-bold tracking-tight text-slate-900 sm:text-[15px]">{titleFor(location.pathname)}</div></div></div>
-      <form onSubmit={submitSearch} className="portal-global-search relative hidden lg:block"><Search size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"/><input aria-label="Search jobs and internships" className="w-full rounded-xl border border-slate-200/80 bg-white/65 py-2.5 pl-11 pr-16 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-orange-300 focus:bg-white focus:ring-4 focus:ring-orange-100/70" placeholder="Search jobs, companies, skills" value={searchText} onChange={event=>setSearchText(event.target.value)}/><kbd className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-400">Enter</kbd></form>
-      <Link to="/profile" aria-label="Open your profile" className="portal-topbar__profile flex shrink-0 items-center gap-2.5 rounded-full border border-slate-200/70 bg-white/60 py-1.5 pl-1.5 pr-3 transition hover:bg-white"><span className="grid h-9 w-9 place-items-center rounded-full bg-orange-100 text-sm font-bold text-orange-700">{user?.name?.[0]?.toUpperCase()}</span><span className="hidden max-w-36 truncate text-xs font-semibold text-slate-700 lg:block">{user?.name}</span></Link>
-    </header>
-    <div className="flex min-h-[calc(100vh-76px)]">
-      {menuOpen&&<button aria-label="Close menu" onClick={()=>setMenuOpen(false)} className="fixed inset-x-0 bottom-0 top-[76px] z-30 bg-slate-900/30 lg:hidden"/>}
-      <aside className={`portal-sidebar ${menuOpen?'translate-x-0':'-translate-x-full'} fixed bottom-0 left-0 top-[76px] z-40 flex w-[260px] flex-col border-r border-slate-200 bg-white/90 transition-transform lg:sticky lg:top-[76px] lg:h-[calc(100vh-76px)] lg:translate-x-0`}>
-        <div className="px-5 pt-7 pb-2 text-[10px] font-bold uppercase tracking-[.16em] text-slate-400">Workspace</div>
-        <nav className="portal-sidebar__nav space-y-1.5 px-3">{items.map(({to,icon:Icon,label})=>{const active=location.pathname===to||location.pathname.startsWith(`${to}/`);return <Link key={to} to={to} onClick={()=>setMenuOpen(false)} className={`portal-nav-link flex items-center gap-3 rounded-xl px-3.5 py-3 text-[13px] font-semibold transition-colors ${active?'portal-nav-link--active':'text-slate-600 hover:bg-white/60 hover:text-slate-900'}`}><Icon size={18} strokeWidth={active?2.3:1.9}/>{label}{active&&<ChevronRight className="ml-auto" size={15}/>}</Link>})}
-          {['student','alumni'].includes(user?.role)&&<Link to="/connections" onClick={()=>setMenuOpen(false)} className={`portal-nav-link flex items-center gap-3 rounded-xl px-3.5 py-3 text-[13px] font-semibold ${location.pathname.startsWith('/connections')?'portal-nav-link--active':'text-slate-600 hover:bg-white/60 hover:text-slate-900'}`}><UserPlus size={18}/>{user?.role==='alumni'?'Connection requests':'My connections'}{user?.role==='alumni'&&pendingConnections>0&&<span className="portal-nav-count">{pendingConnections}</span>}</Link>}
-          {isAdmin()&&<Link to="/admin" onClick={()=>setMenuOpen(false)} className={`portal-nav-link flex items-center gap-3 rounded-xl px-3.5 py-3 text-[13px] font-semibold ${location.pathname.startsWith('/admin')?'portal-nav-link--active':'text-slate-600 hover:bg-white/60'}`}><ShieldCheck size={18}/>Admin workspace</Link>}
+
+  const items = checkAdmin() ? [...navItems, ...adminItems] : navItems;
+
+  return (
+    <div className="flex h-screen bg-slate-50 dark:bg-slate-950 overflow-hidden transition-colors duration-300">
+
+      {/* ── Sidebar ── */}
+      <aside className={`
+        ${sidebarOpen ? 'w-72' : 'w-20'} flex-shrink-0
+        flex flex-col bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl
+        border-r border-slate-200 dark:border-white/8 transition-all duration-300 ease-in-out
+        z-40 relative
+      `}>
+        {/* Logo */}
+        <div className="flex items-center gap-3 p-5 border-b border-slate-200 dark:border-white/8">
+          <img 
+            src="/lpu-logo.jpg" 
+            alt="LPU Logo" 
+            className="w-10 h-10 object-contain rounded-full border border-white/10 shadow-glow"
+          />
+          {sidebarOpen && (
+            <div className="animate-fade-in overflow-hidden">
+              <div className="font-display font-bold text-slate-800 dark:text-white text-sm whitespace-nowrap">LPU Alumni</div>
+              <div className="text-slate-400 dark:text-slate-500 text-xs whitespace-nowrap">Portal</div>
+            </div>
+          )}
+          <button onClick={() => setSidebarOpen(!sidebarOpen)}
+            className="ml-auto text-slate-400 dark:text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/8">
+            {sidebarOpen ? <ChevronRight className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          </button>
+        </div>
+
+        {/* Nav */}
+        <nav className="flex-1 p-3 space-y-1 overflow-y-auto custom-scroll">
+          {checkAdmin() && sidebarOpen && (
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider px-3 py-2">Main</p>
+          )}
+          {navItems.map(({ to, icon: Icon, label }) => {
+            const active = location.pathname === to;
+            return (
+              <Link key={to} to={to} className={active ? 'nav-link-active' : 'nav-link'} title={!sidebarOpen ? label : undefined}>
+                <Icon className="w-5 h-5 flex-shrink-0" />
+                {sidebarOpen && <span className="animate-fade-in whitespace-nowrap">{label}</span>}
+              </Link>
+            );
+          })}
+
+          {checkAdmin() && (
+            <>
+              {sidebarOpen && <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider px-3 py-2 mt-4">Admin</p>}
+              {adminItems.map(({ to, icon: Icon, label }) => {
+                const active = location.pathname === to;
+                return (
+                  <Link key={to} to={to} className={active ? 'nav-link-active' : 'nav-link'} title={!sidebarOpen ? label : undefined}>
+                    <Icon className="w-5 h-5 flex-shrink-0" />
+                    {sidebarOpen && <span className="animate-fade-in whitespace-nowrap">{label}</span>}
+                  </Link>
+                );
+              })}
+            </>
+          )}
         </nav>
-        <div className="mt-auto border-t border-slate-100 p-4"><div className="flex items-center gap-3 rounded-2xl bg-white/70 p-2.5"><Link to="/profile" onClick={()=>setMenuOpen(false)} aria-label="Open your profile" className="flex min-w-0 flex-1 items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-orange-300"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-orange-100 font-bold text-orange-700">{user?.name?.[0]?.toUpperCase()}</div><div className="min-w-0"><div className="truncate text-sm font-semibold text-slate-800">{user?.name}</div><div className="truncate text-xs capitalize text-slate-500">{user?.role}</div></div></Link><button onClick={signOut} title="Sign out" className="rounded-lg p-2 text-slate-400 hover:bg-white hover:text-slate-700"><LogOut size={16}/></button></div><div className="px-2 pt-3 text-[10px] text-slate-400">Lovely Professional University</div></div>
+
+        {/* User section */}
+        <div className="p-3 border-t border-slate-200 dark:border-white/8">
+          <div className={`flex items-center gap-3 px-3 py-3 rounded-xl ${sidebarOpen ? 'bg-slate-100 dark:bg-white/5' : ''}`}>
+            <div className="w-9 h-9 flex-shrink-0 rounded-full bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center font-bold text-sm text-white shadow-glow">
+              {user?.name?.[0]?.toUpperCase()}
+            </div>
+            {sidebarOpen && (
+              <div className="flex-1 min-w-0 animate-fade-in">
+                <div className="text-sm font-medium text-slate-800 dark:text-white truncate">{user?.name}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 capitalize">{user?.role?.replace('_', ' ')}</div>
+              </div>
+            )}
+            {sidebarOpen && (
+              <button onClick={handleLogout} className="text-slate-400 hover:text-red-500 dark:hover:text-red-400 transition-colors" title="Logout">
+                <LogOut className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          {!sidebarOpen && (
+            <button onClick={handleLogout} className="nav-link justify-center mt-1 text-slate-400 hover:text-red-500 dark:hover:text-red-400">
+              <LogOut className="w-5 h-5" />
+            </button>
+          )}
+        </div>
       </aside>
-      <main onPointerMove={trackTileGlow} className="min-h-[calc(100vh-76px)] min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-9"><div className="mx-auto max-w-[1440px]"><Outlet/></div></main>
+
+      {/* ── Main content ── */}
+      <div className="flex-1 flex flex-col overflow-hidden">
+        {/* Top bar */}
+        <header className="relative z-50 flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-white/8 bg-white/40 dark:bg-slate-900/40 backdrop-blur-xl flex-shrink-0 transition-colors duration-300">
+          <h1 className="text-slate-800 dark:text-white font-display font-semibold text-lg capitalize tracking-tight">
+            {location.pathname.split('/').filter(Boolean).slice(-1)[0]?.replace('-', ' ') || 'Dashboard'}
+          </h1>
+          <div className="flex items-center gap-3">
+            {/* Theme Toggle Button */}
+            <button onClick={toggleTheme}
+              className="w-9 h-9 rounded-full bg-slate-100 dark:bg-white/8 border border-slate-200 dark:border-white/15 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-white/15 transition-colors focus:outline-none"
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}>
+              {theme === 'dark' ? (
+                <Sun className="w-4 h-4 text-amber-500 dark:text-amber-400 animate-pulse-slow" />
+              ) : (
+                <Moon className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              )}
+            </button>
+
+            <div className="relative" ref={notifRef}>
+              <button onClick={() => setShowNotifDropdown(!showNotifDropdown)} 
+                className="relative w-9 h-9 rounded-full bg-slate-100 dark:bg-white/8 border border-slate-200 dark:border-white/15 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-white/15 transition-colors focus:outline-none">
+                <Bell className="w-4 h-4 text-slate-600 dark:text-slate-300" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full text-xs flex items-center justify-center text-white font-bold">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {showNotifDropdown && (
+                <div className="absolute right-0 mt-2 w-80 md:w-96 bg-slate-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-4 z-50 animate-scale-in text-left">
+                    <div className="flex items-center justify-between border-b border-white/8 pb-3 mb-3">
+                      <span className="text-white font-semibold text-sm">Updates & Notifications</span>
+                      <span className="text-slate-400 text-xs">{unreadCount} unread</span>
+                    </div>
+
+                    <div className="space-y-4 max-h-[350px] overflow-y-auto custom-scroll pr-1">
+                      {/* Upcoming Events Section */}
+                      <div>
+                        <div className="text-xs font-semibold text-brand-400 uppercase tracking-wider mb-2 flex items-center gap-1">
+                          <Calendar className="w-3 h-3" /> Upcoming Events
+                        </div>
+                        <div className="space-y-2">
+                          {(recentEvents?.data ?? []).slice(0, 2).map(event => (
+                            <Link to="/events" onClick={() => setShowNotifDropdown(false)} key={event.id || event._id} 
+                              className="block p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 transition-all">
+                              <div className="text-white font-medium text-xs truncate">{event.title}</div>
+                              <div className="text-slate-400 text-[10px] mt-0.5 truncate">{event.venue} • {event.date ? new Date(event.date).toLocaleDateString('en-US', { day: 'numeric', month: 'short' }) : 'Soon'}</div>
+                            </Link>
+                          ))}
+                          {(!recentEvents?.data || recentEvents.data.length === 0) && (
+                            <div className="text-slate-500 text-xs pl-2 italic">No upcoming events</div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Latest Jobs Section */}
+                      <div>
+                        <div className="text-xs font-semibold text-amber-400 uppercase tracking-wider mb-2 flex items-center gap-1">
+                          <Briefcase className="w-3 h-3" /> Latest Jobs
+                        </div>
+                        <div className="space-y-2">
+                          {(recentJobs?.data ?? []).slice(0, 2).map(job => (
+                            <Link to="/jobs" onClick={() => setShowNotifDropdown(false)} key={job.id || job._id} 
+                              className="block p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 transition-all">
+                              <div className="text-white font-medium text-xs truncate">{job.title}</div>
+                              <div className="text-slate-400 text-[10px] mt-0.5 truncate">{job.company} • {job.location}</div>
+                            </Link>
+                          ))}
+                          {(!recentJobs?.data || recentJobs.data.length === 0) && (
+                            <div className="text-slate-500 text-xs pl-2 italic">No new jobs posted</div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Notifications Section */}
+                      <div>
+                        <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1">
+                          <Bell className="w-3 h-3" /> System Notifications
+                        </div>
+                        <div className="space-y-2">
+                          {(notifData?.data ?? []).slice(0, 2).map(n => (
+                            <div key={n.id || n._id} className={`p-2 rounded-xl border border-white/5 transition-all ${n.is_read ? 'bg-white/2' : 'bg-brand-900/10 border-brand-500/20'}`}>
+                              <div className="text-slate-200 text-xs font-medium">{n.title || n.message}</div>
+                              <div className="text-slate-400 text-[10px] mt-0.5">{n.description || n.message}</div>
+                            </div>
+                          ))}
+                          {(!notifData?.data || notifData.data.length === 0) && (
+                            <div className="text-slate-500 text-xs pl-2 italic">No notifications</div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+              )}
+            </div>
+            <Link to="/profile" className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center font-bold text-sm text-white hover:scale-110 transition-transform shadow-glow">
+              {user?.name?.[0]?.toUpperCase()}
+            </Link>
+          </div>
+        </header>
+
+        {/* Page content */}
+        <main className="flex-1 overflow-y-auto custom-scroll p-6">
+          <Outlet />
+        </main>
+      </div>
     </div>
-  </div>;
+  );
 }

@@ -16,7 +16,7 @@ import {
   useSpring,
   useTransform,
   useAnimation,
-} from "motion/react";
+} from "framer-motion";
 import { useOutsideClick } from "../../hooks/use-outside-click";
 
 export const CarouselContext = createContext({

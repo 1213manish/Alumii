@@ -32,10 +32,10 @@ export default function AuthLayout() {
             </div>
           </Link>
           <h2 className="font-display text-4xl font-bold text-white mb-6 leading-tight">
-            Where Skills<br />Meet Opportunity
+            Where Connections<br />Create Opportunities
           </h2>
           <p className="text-white/75 text-lg leading-relaxed max-w-lg">
-            Find skill matched jobs, apply with confidence, and connect with the LPU alumni community.
+            Join 50,000+ alumni from 85+ countries. Mentor, hire, and grow together.
           </p>
         </div>
         <div className="relative z-10 grid grid-cols-2 gap-4">

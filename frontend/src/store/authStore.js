@@ -14,13 +14,11 @@ const useAuthStore = create(
         set({ isLoading: true });
         try {
           const { data } = await api.post('/auth/login', { email, password });
-          const access_token = data.access;
+          const { access_token, user } = data.data;
           localStorage.setItem('token', access_token);
-          const { data: user } = await api.get('/auth/me');
           set({ user, token: access_token, isAuthenticated: true, isLoading: false });
           return { success: true, user };
         } catch (error) {
-          localStorage.removeItem('token');
           set({ isLoading: false });
           throw error;
         }
@@ -31,7 +29,7 @@ const useAuthStore = create(
         try {
           const { data } = await api.post('/auth/register', userData);
           set({ isLoading: false });
-          return { success: true, data: data.user };
+          return { success: true, data: data.data };
         } catch (error) {
           set({ isLoading: false });
           throw error;
@@ -39,7 +37,7 @@ const useAuthStore = create(
       },
 
       logout: async () => {
-        try { /* JWT logout is local; the server has no session to revoke. */ } catch {}
+        try { await api.post('/auth/logout'); } catch {}
         localStorage.removeItem('token');
         set({ user: null, token: null, isAuthenticated: false });
       },
@@ -47,7 +45,7 @@ const useAuthStore = create(
       fetchMe: async () => {
         try {
           const { data } = await api.get('/auth/me');
-          set({ user: data, isAuthenticated: true });
+          set({ user: data.data, isAuthenticated: true });
         } catch {
           get().logout();
         }
@@ -57,10 +55,11 @@ const useAuthStore = create(
 
       isAdmin: () => {
         const role = get().user?.role;
-        return role === 'admin';
+        return role === 'super_admin' || role === 'university_admin';
       },
       isAlumni: ()    => get().user?.role === 'alumni',
       isStudent: ()   => get().user?.role === 'student',
+      isRecruiter: () => get().user?.role === 'recruiter',
     }),
     {
       name: 'lpu-auth',

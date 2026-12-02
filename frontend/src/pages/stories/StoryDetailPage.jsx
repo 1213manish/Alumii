@@ -10,7 +10,7 @@ export default function StoryDetailPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['story', id],
-    queryFn:  () => api.get(`/stories/${id}`).then(r => r.data),
+    queryFn:  () => api.get(`/stories/${id}`).then(r => r.data.data),
   });
 
   if (isLoading) return (
@@ -57,15 +57,15 @@ export default function StoryDetailPage() {
         {story.author && (
           <div className="flex items-center gap-4 mb-8 pb-8 border-b border-white/10">
             <div className="w-12 h-12 rounded-full bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center font-bold text-white">
-              {story.author?.[0]}
+              {story.author?.name?.[0]}
             </div>
             <div>
-              <div className="text-white font-medium">{story.author}</div>
+              <div className="text-white font-medium">{story.author?.name}</div>
               <div className="flex items-center gap-3 text-slate-400 text-sm mt-0.5">
                 <span className="flex items-center gap-1"><Clock className="w-3 h-3" />
                   {format(new Date(story.created_at), 'dd MMM yyyy')}
                 </span>
-                <span className="flex items-center gap-1"><Eye className="w-3 h-3" />{story.views ?? 0} views</span>
+                <span className="flex items-center gap-1"><Eye className="w-3 h-3" />{story.views} views</span>
               </div>
             </div>
           </div>
