@@ -1,213 +1,41 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import {
-  Users, Briefcase, Calendar, Star, TrendingUp,
-  ArrowRight, Bell, UserCheck, Clock
-} from 'lucide-react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import useAuthStore from '../../store/authStore';
+import { ArrowRight, Briefcase, BookOpen, CheckCircle2, CircleX, Clock3, Sparkles, Users } from 'lucide-react';
 import api from '../../lib/api';
-import AnimatedCounter from '../../components/AnimatedCounter';
+import useAuthStore from '../../store/authStore';
+import CareerBento from '../../components/CareerBento';
 
-const COLORS = ['#6366f1', '#8b5cf6', '#ec4899', '#f97316', '#22c55e'];
-
-const activityData = [
-  { month: 'Jan', alumni: 120, jobs: 45, events: 8  },
-  { month: 'Feb', alumni: 145, jobs: 52, events: 12 },
-  { month: 'Mar', alumni: 180, jobs: 67, events: 15 },
-  { month: 'Apr', alumni: 220, jobs: 78, events: 18 },
-  { month: 'May', alumni: 265, jobs: 95, events: 22 },
-  { month: 'Jun', alumni: 310, jobs: 115, events: 28 },
-];
-
+const statusLabel = { submitted:'Submitted', reviewing:'In review', accepted:'Accepted', rejected:'Not selected' };
+const statusStyle = { submitted:'bg-blue-50 text-blue-700 ring-blue-100', reviewing:'bg-amber-50 text-amber-700 ring-amber-100', accepted:'bg-emerald-50 text-emerald-700 ring-emerald-100', rejected:'bg-slate-100 text-slate-600 ring-slate-200' };
 export default function DashboardPage() {
-  const { user, isAdmin } = useAuthStore();
-
-  const { data: statsData } = useQuery({
-    queryKey: ['dashboard-stats'],
-    queryFn:  () => isAdmin() ? api.get('/admin/dashboard').then(r => r.data.data) : null,
-    enabled: isAdmin(),
-  });
-
-  const { data: jobsData } = useQuery({
-    queryKey: ['jobs-recent'],
-    queryFn:  () => api.get('/jobs?per_page=3').then(r => r.data.data),
-  });
-
-  const { data: eventsData } = useQuery({
-    queryKey: ['events-recent'],
-    queryFn:  () => api.get('/events?status=upcoming&per_page=3').then(r => r.data.data),
-  });
-
-  const stats = statsData?.stats;
-
-  return (
-    <div className="space-y-6 animate-fade-in">
-      {/* Welcome Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-800 via-brand-700 to-purple-800 p-8">
-        <div className="absolute inset-0 opacity-20"
-          style={{ backgroundImage: 'radial-gradient(circle at 80% 50%, rgba(255,255,255,0.2) 0%, transparent 60%)' }} />
-        <div className="relative z-10">
-          <h2 className="font-display text-3xl font-bold text-white mb-2">
-            Welcome back, {user?.name?.split(' ')[0]}! 👋
-          </h2>
-          <p className="text-brand-200 text-lg">
-            {isAdmin()
-              ? "Here's what's happening in your alumni network today."
-              : "Explore connections, opportunities, and events tailored for you."}
-          </p>
-        </div>
-      </div>
-
-      {/* Stats Grid (Admin) */}
-      {isAdmin() && stats && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            { label: 'Total Alumni', value: stats.total_alumni, icon: Users, iconBg: 'bg-brand-500/15', iconText: 'text-brand-400' },
-            { label: 'Active Jobs', value: stats.total_jobs, icon: Briefcase, iconBg: 'bg-purple-500/15', iconText: 'text-purple-400' },
-            { label: 'Total Events', value: stats.total_events, icon: Calendar, iconBg: 'bg-pink-500/15', iconText: 'text-pink-400' },
-            { label: 'Pending Approvals', value: stats.pending_approvals, icon: UserCheck, iconBg: 'bg-amber-500/15', iconText: 'text-amber-400' },
-          ].map(({ label, value, icon: Icon, iconBg, iconText }, i) => (
-            <div key={label} className="stat-card animate-slide-up" style={{ animationDelay: `${i * 0.06}s` }}>
-              <div className={`w-12 h-12 rounded-xl ${iconBg} flex items-center justify-center`}>
-                <Icon className={`w-6 h-6 ${iconText}`} />
-              </div>
-              <div>
-                <AnimatedCounter value={value} className="text-2xl font-display font-bold text-white" />
-                <div className="text-slate-400 text-sm">{label}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Quick Actions (Non-Admin) */}
-      {!isAdmin() && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { label: 'Find Alumni', icon: Users, to: '/directory', iconBg: 'bg-brand-500/15', iconText: 'text-brand-400' },
-            { label: 'Browse Jobs', icon: Briefcase, to: '/jobs', iconBg: 'bg-purple-500/15', iconText: 'text-purple-400' },
-            { label: 'View Events', icon: Calendar, to: '/events', iconBg: 'bg-pink-500/15', iconText: 'text-pink-400' },
-            { label: 'Get Mentored', icon: Star, to: '/mentorship', iconBg: 'bg-amber-500/15', iconText: 'text-amber-400' },
-          ].map(({ label, icon: Icon, to, iconBg, iconText }) => (
-            <Link key={to} to={to}
-              className="stat-card hover:border-brand-600/40 transition-all duration-300 hover:-translate-y-1 group cursor-pointer">
-              <div className={`w-12 h-12 rounded-xl ${iconBg} flex items-center justify-center group-hover:scale-110 transition-transform`}>
-                <Icon className={`w-6 h-6 ${iconText}`} />
-              </div>
-              <div className="font-medium text-white">{label}</div>
-              <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-brand-400 group-hover:translate-x-1 transition-all" />
-            </Link>
-          ))}
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Chart */}
-        <div className="glass-card p-6 lg:col-span-2">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h3 className="text-white font-semibold text-lg">Network Activity</h3>
-              <p className="text-slate-400 text-sm">Alumni registrations and job postings over time</p>
-            </div>
-            <TrendingUp className="w-5 h-5 text-brand-400" />
-          </div>
-          <ResponsiveContainer width="100%" height={220}>
-            <AreaChart data={activityData}>
-              <defs>
-                <linearGradient id="colorAlumni" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%"  stopColor="#6366f1" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
-                </linearGradient>
-                <linearGradient id="colorJobs" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%"  stopColor="#8b5cf6" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-              <XAxis dataKey="month" stroke="#64748b" tick={{ fill: '#64748b', fontSize: 12 }} />
-              <YAxis stroke="#64748b" tick={{ fill: '#64748b', fontSize: 12 }} />
-              <Tooltip
-                contentStyle={{ background: 'rgba(15,23,42,0.95)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#f1f5f9' }}
-              />
-              <Area type="monotone" dataKey="alumni" stroke="#6366f1" strokeWidth={2} fill="url(#colorAlumni)" name="Alumni" />
-              <Area type="monotone" dataKey="jobs"   stroke="#8b5cf6" strokeWidth={2} fill="url(#colorJobs)"   name="Jobs" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Recent Jobs */}
-        <div className="glass-card p-6">
-          <div className="flex items-center justify-between mb-5">
-            <h3 className="text-white font-semibold">Latest Jobs</h3>
-            <Link to="/jobs" className="text-brand-400 hover:text-brand-300 text-sm flex items-center gap-1">
-              View all <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-          <div className="space-y-4">
-            {jobsData?.data?.slice(0, 3).map((job) => (
-              <Link key={job._id} to={`/jobs/${job._id}`}
-                className="flex items-start gap-3 p-3 rounded-xl hover:bg-white/5 transition-colors group">
-                <div className="w-10 h-10 rounded-xl bg-brand-500/20 flex items-center justify-center flex-shrink-0">
-                  <Briefcase className="w-5 h-5 text-brand-400" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-white text-sm font-medium truncate group-hover:text-brand-300 transition-colors">{job.title}</div>
-                  <div className="text-slate-400 text-xs mt-0.5">{job.company} · {job.location}</div>
-                  <span className={`badge mt-1.5 ${job.type === 'job' ? 'badge-brand' : 'badge-success'}`}>
-                    {job.type}
-                  </span>
-                </div>
-              </Link>
-            )) ?? (
-              [...Array(3)].map((_, i) => (
-                <div key={i} className="flex gap-3">
-                  <div className="skeleton w-10 h-10 rounded-xl" />
-                  <div className="flex-1 space-y-2">
-                    <div className="skeleton h-3 w-3/4" />
-                    <div className="skeleton h-2 w-1/2" />
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Upcoming Events */}
-      <div className="glass-card p-6">
-        <div className="flex items-center justify-between mb-5">
-          <h3 className="text-white font-semibold text-lg">Upcoming Events</h3>
-          <Link to="/events" className="text-brand-400 hover:text-brand-300 text-sm flex items-center gap-1">
-            View all <ArrowRight className="w-3 h-3" />
-          </Link>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {eventsData?.data?.slice(0, 3).map((event) => (
-            <Link key={event._id} to={`/events/${event._id}`}
-              className="p-5 rounded-xl bg-white/5 hover:bg-white/8 border border-white/8 transition-all duration-200 group hover:-translate-y-0.5">
-              <div className="flex items-center gap-2 mb-3">
-                <span className={`badge ${event.type === 'online' ? 'badge-brand' : event.type === 'offline' ? 'badge-success' : 'badge-warning'}`}>
-                  {event.type}
-                </span>
-              </div>
-              <h4 className="text-white font-medium text-sm mb-2 group-hover:text-brand-300 transition-colors">{event.title}</h4>
-              <div className="flex items-center gap-1.5 text-slate-400 text-xs">
-                <Clock className="w-3.5 h-3.5" />
-                {new Date(event.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-              </div>
-            </Link>
-          )) ?? (
-            [...Array(3)].map((_, i) => (
-              <div key={i} className="p-5 rounded-xl bg-white/5 space-y-3">
-                <div className="skeleton h-5 w-16 rounded-full" />
-                <div className="skeleton h-3 w-full" />
-                <div className="skeleton h-2 w-1/2" />
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-    </div>
-  );
+  const user = useAuthStore(state => state.user);
+  const isStudent = user?.role === 'student';
+  const { data: jobs=[] } = useQuery({ queryKey:['dashboard-jobs'], queryFn:()=>api.get('/jobs',{params:{matched:'1'}}).then(r=>r.data) });
+  const { data: applications=[], isLoading } = useQuery({ queryKey:['my-applications'], queryFn:()=>api.get('/applications/mine').then(r=>r.data), enabled:isStudent });
+  const { data: alumni=[] } = useQuery({ queryKey:['dashboard-directory'], queryFn:()=>api.get('/directory').then(r=>r.data), enabled:isStudent });
+  const { data: stories=[] } = useQuery({ queryKey:['dashboard-stories'], queryFn:()=>api.get('/stories').then(r=>r.data), enabled:isStudent });
+  const counts=applications.reduce((out,item)=>({...out,[item.status]:(out[item.status]||0)+1}),{});
+  const firstName=user?.name?.split(' ')[0]||'there';
+  const skills = user?.skills || [];
+  const cards = isStudent ? [
+    { id:'matches', label:'Career matches', metric:`${jobs.length} opportunities`, description:'Roles that line up with the skills on your profile.', href:'/jobs', icon:Briefcase, size:'featured', accent:'#e87524', footer:'Updated from your profile skills', visual:<div className="career-bento__skill-list">{skills.slice(0,5).map(skill=><span className="career-bento__skill" key={skill}>{skill}</span>)}{!skills.length&&<span className="career-bento__skill">Add profile skills to improve matches</span>}</div> },
+    { id:'applications', label:'Your applications', metric:`${applications.length} submitted`, description:'Pick up where you left off and see the latest status updates.', href:'/dashboard#application-activity', icon:Clock3, accent:'#2563eb', visual:<div><div className="career-bento__status"><i className="career-bento__status-dot" style={{'--dot-color':'#2563eb'}}/>{counts.submitted||0} awaiting review</div><div className="career-bento__status"><i className="career-bento__status-dot" style={{'--dot-color':'#d97706'}}/>{counts.reviewing||0} in review</div><div className="career-bento__status"><i className="career-bento__status-dot" style={{'--dot-color':'#059669'}}/>{counts.accepted||0} accepted</div></div> },
+    { id:'profile', label:'Skills profile', metric:`${skills.length} skills added`, description:'Keep your profile current to surface better fitting roles.', href:'/profile', icon:Sparkles, accent:'#c4550a', footer:'Update your profile' },
+    { id:'alumni', label:'Alumni network', metric:`${alumni.length} people to meet`, description:'Find alumni by skill, company, or graduation year.', href:'/directory', icon:Users, accent:'#2563eb' },
+    { id:'stories', label:'Community stories', metric:`${stories.length} recent updates`, description:'Career journeys, alumni achievements, and university news.', href:'/stories', icon:BookOpen, size:'wide', accent:'#7c3aed' },
+  ] : [
+    { id:'jobs', label:'Opportunity board', metric:`${jobs.length} active roles`, description:'Explore jobs and internships shared with the LPU community.', href:'/jobs', icon:Briefcase, size:'featured', accent:'#e87524' },
+    { id:'alumni', label:'Alumni directory', metric:'Connect with alumni', description:'Discover people, skills, companies, and career paths.', href:'/directory', icon:Users, accent:'#2563eb' },
+    { id:'stories', label:'Stories and news', metric:'Community updates', description:'Read the latest from LPU students and alumni.', href:'/stories', icon:BookOpen, accent:'#7c3aed' },
+  ];
+  return <div className="space-y-8">
+    <section className="flex flex-wrap items-end justify-between gap-5"><div><p className="mb-2 text-xs font-bold uppercase tracking-[.16em] text-orange-700">{new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</p><h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">Good to see you, {firstName}</h1><p className="mt-2 text-sm text-slate-500">{isStudent?'Your career journey, in one place.':'Here’s what’s happening across your LPU career community.'}</p></div><Link to="/jobs" className="btn-primary rounded-xl px-5 py-3">Explore opportunities <ArrowRight size={16}/></Link></section>
+    <CareerBento items={cards}/>
+    {isStudent&&<>
+      <section id="application-activity" className="pointer-glow overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm"><div className="flex items-center justify-between border-b border-slate-100 px-5 py-5 sm:px-6"><div><h2 className="font-bold text-slate-900">Application activity</h2><p className="mt-1 text-xs text-slate-500">You have applied to {applications.length} {applications.length===1?'opportunity':'opportunities'}.</p></div><Link to="/jobs" className="text-xs font-bold text-orange-700">Find more jobs <span aria-hidden="true">→</span></Link></div>
+        {applications.length?<div className="divide-y divide-slate-100">{applications.map(application=><div key={application.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6"><div className="flex min-w-0 items-center gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-500"><Briefcase size={17}/></div><div className="min-w-0"><p className="truncate text-sm font-bold text-slate-800">{application.job_title}</p><p className="mt-0.5 text-xs text-slate-500">{application.company} · Applied {new Date(application.created_at).toLocaleDateString()}</p></div></div><span className={`rounded-full px-3 py-1 text-[11px] font-bold ring-1 ring-inset ${statusStyle[application.status]||statusStyle.submitted}`}>{statusLabel[application.status]||application.status}</span></div>)}</div>:<div className="px-6 py-10 text-center"><CircleX className="mx-auto mb-3 text-slate-300"/><p className="font-semibold text-slate-700">Your application list is empty</p><p className="mt-1 text-sm text-slate-500">Explore roles that match your skills and apply when you’re ready.</p><Link to="/jobs" className="mt-4 inline-flex text-sm font-bold text-orange-700">Browse matched jobs <ArrowRight size={15} className="ml-1"/></Link></div>}
+      </section>
+      <section><div className="mb-4 flex items-end justify-between"><div><p className="text-xs font-bold uppercase tracking-[.14em] text-orange-700">Picked for you</p><h2 className="mt-1 text-xl font-extrabold text-slate-900">Recommended opportunities</h2></div><Link to="/jobs" className="text-sm font-bold text-orange-700">View all</Link></div><div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{jobs.slice(0,3).map(job=><Link key={job.id} to={`/jobs/${job.id}`} className="pointer-glow group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-md"><div className="flex items-start justify-between gap-3"><div className="grid h-11 w-11 place-items-center rounded-xl bg-orange-50 text-orange-700"><Briefcase size={19}/></div>{job.match_score>0&&<span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">{job.match_score}% match</span>}</div><h3 className="mt-4 font-bold text-slate-900 group-hover:text-orange-700">{job.title}</h3><p className="mt-1 text-sm text-slate-500">{job.company}</p><div className="mt-4 flex flex-wrap gap-1.5">{job.matching_skills?.slice(0,3).map(skill=><span key={skill} className="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">{skill}</span>)}</div></Link>)}</div>{!jobs.length&&<p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">Add skills to your profile to unlock relevant job recommendations.</p>}</section>
+    </>}
+  </div>;
 }

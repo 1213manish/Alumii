@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -42,19 +42,18 @@ export default function LoginPage() {
         toast.error('Login failed: invalid response');
         return;
       }
-
       if (user.name) {
         toast.success(`Welcome back, ${user.name}!`);
       }
       const role = user.role;
-      navigate(role === 'super_admin' || role === 'university_admin' ? '/admin' : '/dashboard');
+      navigate(role === 'admin' ? '/admin' : role === 'student' ? '/jobs' : '/dashboard');
     } catch (err) {
       if (err.response?.data?.errors?.email_unverified) {
         toast.error('Please verify your email to continue.');
         navigate(`/verify-email?email=${encodeURIComponent(data.email)}`);
         return;
       }
-      const msg = err.response?.data?.errors?.email?.[0] || err.response?.data?.message || 'Login failed';
+      const msg = err.response?.data?.errors?.email?.[0] || err.response?.data?.detail || err.response?.data?.message || 'Login failed. Check your email and password.';
       toast.error(msg);
     }
   };
@@ -81,15 +80,13 @@ export default function LoginPage() {
         <div>
           <div className="flex items-center justify-between mb-2">
             <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Password</label>
-            <Link to="/forgot-password" className="text-xs text-brand-500 dark:text-brand-400 hover:text-brand-600 dark:hover:text-brand-300 transition-colors">
-              Forgot password?
-            </Link>
+
           </div>
           <div className="relative">
             <input
               {...register('password')}
               type={showPass ? 'text' : 'password'}
-              placeholder="••••••••"
+              placeholder="Enter your password"
               className="input-field pr-12"
             />
             <button type="button" onClick={() => setShowPass(!showPass)}
@@ -109,14 +106,13 @@ export default function LoginPage() {
       <div className="mt-8 p-5 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
         <p className="text-slate-700 dark:text-slate-300 font-semibold mb-3 flex items-center gap-2">
           <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          Quick-Click Demo Accounts
+          Demo accounts - password: password
         </p>
         <div className="grid grid-cols-2 gap-2.5">
           {[
-            { label: 'Super Admin', email: 'admin@example.com', color: 'bg-rose-500/10 text-rose-600 border-rose-500/20 dark:bg-rose-500/5 dark:text-rose-400' },
+            { label: 'Admin', email: 'admin@example.com', color: 'bg-rose-500/10 text-rose-600 border-rose-500/20 dark:bg-rose-500/5 dark:text-rose-400' },
             { label: 'Alumni', email: 'alumni@example.com', color: 'bg-blue-500/10 text-blue-600 border-blue-500/20 dark:bg-blue-500/5 dark:text-blue-400' },
             { label: 'Student', email: 'student@example.com', color: 'bg-amber-500/10 text-amber-600 border-amber-500/20 dark:bg-amber-500/5 dark:text-amber-400' },
-            { label: 'Recruiter', email: 'recruiter@example.com', color: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:bg-emerald-500/5 dark:text-emerald-400' }
           ].map((acc) => (
             <button
               key={acc.label}

@@ -3,25 +3,16 @@ import {
   GraduationCap, Users, Briefcase, Calendar, Heart,
   Star, ArrowRight, Award, Globe, MessageSquare
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import AnimatedCounter from '../components/AnimatedCounter';
 import TiltedCard from '../components/TiltedCard';
 import AppleCardsCarouselDemo from '../components/apple-cards-carousel-demo';
 
 const stats = [
-  { label: 'Alumni Worldwide', value: 50000, suffix: '+', icon: GraduationCap },
-  { label: 'Companies Represented', value: 3500, suffix: '+', icon: Briefcase },
-  { label: 'Mentorship Sessions', value: 12000, suffix: '+', icon: Users },
-  { label: 'Countries', value: 85, suffix: '+', icon: Globe },
-];
-
-const features = [
-  { icon: Users, title: 'Alumni Directory', desc: 'Search and connect with 50,000+ LPU alumni worldwide by batch, department, or company.' },
-  { icon: Briefcase, title: 'Job & Internship Board', desc: 'Exclusive opportunities posted by LPU alumni and recruiters. Apply with one click.' },
-  { icon: Calendar, title: 'Events & Reunions', desc: 'Stay updated on alumni meets, webinars, and university events. RSVP instantly.' },
-  { icon: Star, title: 'Mentorship Portal', desc: 'Get guided by industry experts. Alumni mentors help students navigate their career paths.' },
-  { icon: MessageSquare, title: 'Networking Hub', desc: 'Real-time messaging, discussion forums, and alumni groups for meaningful connections.' },
-  { icon: Heart, title: 'Give Back', desc: 'Support scholarships and university initiatives through transparent donation campaigns.' },
+  { label: 'Community roles', value: 2, suffix: '', icon: GraduationCap },
+  { label: 'Career pathways', value: 2, suffix: '', icon: Briefcase },
+  { label: 'Community features', value: 2, suffix: '', icon: Users },
+  { label: 'Skills powered matching', value: 1, suffix: '', icon: Award },
 ];
 
 const successStories = [
@@ -100,18 +91,18 @@ export default function HomePage() {
         <div className="relative z-10 max-w-5xl mx-auto text-center px-6">
           <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-5 py-2 text-sm text-slate-200 mb-8 backdrop-blur-sm animate-fade-in">
             <Award className="w-4 h-4 text-gold-400" />
-            India's Most Connected Alumni Network
+            Academia and industry, connected through skills
           </div>
 
           <h1 className="font-display text-5xl md:text-7xl lg:text-[6.5rem] xl:text-[7rem] font-extrabold text-white mb-6 leading-[1.05] tracking-tight animate-slide-up">
-            Where LPU Alumni
+            Where LPU Talent
             <span className="block bg-gradient-to-r from-brand-300 via-amber-400 to-yellow-300 bg-clip-text text-transparent">
-              Shape the Future
+              Meets Opportunity
             </span>
           </h1>
 
           <p className="text-slate-300 text-lg md:text-xl mb-10 max-w-2xl mx-auto animate-slide-up" style={{ animationDelay: '0.1s' }}>
-            Connect, mentor, hire, and give back. Your LPU journey never ends - it just evolves.
+            Build your profile, find jobs matched to your skills, and connect with the LPU alumni community.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-slide-up" style={{ animationDelay: '0.2s' }}>
@@ -282,7 +273,7 @@ export default function HomePage() {
               viewport={{ once: true }}
               transition={{ delay: 0.4, duration: 0.7 }}
             >
-              Join 50,000+ LPU alumni making an impact globally. Reconnect, mentor, hire, and grow together in an exclusive community.
+              Join the LPU community to explore opportunities, connect with alumni, and share your career journey.
             </motion.p>
             
             <motion.div 

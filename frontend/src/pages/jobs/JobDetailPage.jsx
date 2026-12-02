@@ -8,17 +8,30 @@ import { formatDistanceToNow, format } from 'date-fns';
 import api from '../../lib/api';
 import toast from 'react-hot-toast';
 import { useState } from 'react';
+import useAuthStore from '../../store/authStore';
 
 export default function JobDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const user = useAuthStore((state) => state.user);
   const [showApply, setShowApply] = useState(false);
   const [coverLetter, setCoverLetter] = useState('');
 
   const { data, isLoading } = useQuery({
     queryKey: ['job', id],
-    queryFn:  () => api.get(`/jobs/${id}`).then(r => r.data.data),
+    queryFn:  () => api.get(`/jobs/${id}`).then(r => r.data),
+  });
+
+  const { data: applications = [] } = useQuery({
+    queryKey: ['job-applications', id],
+    queryFn: () => api.get(`/jobs/${id}/applications`).then(r => r.data),
+    enabled: ['alumni', 'admin'].includes(user?.role),
+  });
+  const reviewMutation = useMutation({
+    mutationFn: ({ applicationId, status }) => api.patch(`/applications/${applicationId}`, { status }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['job-applications', id] }),
+    onError: () => toast.error('Could not update application status'),
   });
 
   const applyMutation = useMutation({
@@ -28,7 +41,7 @@ export default function JobDetailPage() {
   });
 
   const saveMutation = useMutation({
-    mutationFn: () => api.post(`/jobs/${id}/save`),
+    mutationFn: () => Promise.resolve(),
     onSuccess:  () => toast.success('Job saved!'),
   });
 
@@ -67,12 +80,7 @@ export default function JobDetailPage() {
                 <p className="text-slate-400 text-lg">{job.company}</p>
               </div>
               <div className="flex gap-3 flex-shrink-0">
-                <button onClick={() => saveMutation.mutate()} className="btn-secondary py-2.5 px-5 text-sm">
-                  <BookmarkPlus className="w-4 h-4" /> Save
-                </button>
-                <button onClick={() => setShowApply(true)} className="btn-primary py-2.5 px-6">
-                  Apply Now
-                </button>
+                {user?.role === 'student' && <button onClick={() => setShowApply(true)} className="btn-primary py-2.5 px-6">Apply Now</button>}
               </div>
             </div>
 
@@ -84,7 +92,7 @@ export default function JobDetailPage() {
                 </span>
               )}
               <span className="flex items-center gap-1.5">
-                <Users className="w-4 h-4" />{job.applications?.length ?? 0} applicants
+                <Users className="w-4 h-4" />{job.applications_count ?? 0} applicants
               </span>
               <span className="flex items-center gap-1.5">
                 <Calendar className="w-4 h-4" />Posted {formatDistanceToNow(new Date(job.created_at), { addSuffix: true })}
@@ -126,6 +134,10 @@ export default function JobDetailPage() {
               {job.description}
             </div>
           </div>
+          {['alumni', 'admin'].includes(user?.role) && <div className="glass-card p-8">
+            <h2 className="text-white font-semibold text-xl mb-4">Applications ({applications.length})</h2>
+            {applications.length === 0 ? <p className="text-slate-400">No applications yet, or this job belongs to another poster.</p> : <div className="space-y-4">{applications.map(application => <div key={application.id} className="flex flex-wrap justify-between items-center gap-3 border-b border-white/10 pb-3"><div><p className="text-white font-medium">{application.applicant_name}</p><p className="text-slate-400 text-sm">{application.cover_letter || 'No cover letter provided'}</p></div><select className="input-field w-auto" value={application.status} onChange={e => reviewMutation.mutate({applicationId:application.id,status:e.target.value})}><option value="submitted">Submitted</option><option value="reviewing">Reviewing</option><option value="accepted">Accepted</option><option value="rejected">Rejected</option></select></div>)}</div>}
+          </div>}
 
           {/* Apply Form (shown inline) */}
           {showApply && (

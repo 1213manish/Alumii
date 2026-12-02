@@ -1,10 +1,11 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Eye, EyeOff, Loader2, CheckCircle } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
+import SkillsPicker from '../../components/SkillsPicker';
 import toast from 'react-hot-toast';
 
 const schema = z.object({
@@ -12,8 +13,9 @@ const schema = z.object({
   email:            z.string().email('Invalid email address'),
   password:         z.string().min(8, 'Password must be at least 8 characters'),
   password_confirmation: z.string(),
-  role:             z.enum(['alumni', 'student', 'recruiter']),
+  role:             z.enum(['alumni', 'student']),
   phone:            z.string().optional(),
+  skills:            z.array(z.string()).default([]),
 }).refine(d => d.password === d.password_confirmation, {
   message: "Passwords don't match",
   path: ['password_confirmation'],
@@ -24,15 +26,16 @@ export default function RegisterPage() {
   const navigate = useNavigate();
   const { register: registerUser, isLoading } = useAuthStore();
 
-  const { register, handleSubmit, formState: { errors } } = useForm({
+  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { role: 'alumni' },
+    defaultValues: { role: 'alumni', skills: [] },
   });
 
   const onSubmit = async (data) => {
     try {
       await registerUser(data);
-      navigate(`/verify-email?email=${encodeURIComponent(data.email)}`);
+      toast.success('Account created. You can now sign in.');
+      navigate('/login');
     } catch (err) {
       const msg = err.response?.data?.message || 'Registration failed';
       toast.error(msg);
@@ -64,8 +67,13 @@ export default function RegisterPage() {
           <select {...register('role')} className="input-field">
             <option value="alumni">Alumni</option>
             <option value="student">Current Student</option>
-            <option value="recruiter">Recruiter</option>
+
           </select>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-slate-300 mb-1.5">Your skills</label>
+          <SkillsPicker value={watch('skills') || []} onChange={skills => setValue('skills', skills, { shouldDirty: true, shouldValidate: true })} />
         </div>
 
         <div>

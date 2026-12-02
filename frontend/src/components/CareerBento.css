@@ -1,0 +1,82 @@
+.career-bento {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(150px, auto);
+  gap: 9px;
+}
+.career-bento__card {
+  --pointer-x: 50%;
+  --pointer-y: 50%;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 20px;
+  border: 1px solid rgba(255,255,255,.88);
+  border-radius: 27px;
+  color: #172033;
+  background: linear-gradient(145deg, rgba(255,255,255,.76) 0%, rgba(250,252,255,.58) 100%);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 12px 32px rgba(35, 48, 72, .065), inset 0 1px 0 rgba(255,255,255,.9);
+  text-decoration: none;
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  animation: career-bento-arrive 480ms cubic-bezier(.2,.7,.25,1) both;
+  animation-delay: var(--card-delay, 0ms);
+}
+.career-bento__card::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(240px circle at var(--pointer-x) var(--pointer-y), color-mix(in srgb, var(--card-accent) 12%, transparent), transparent 72%);
+  content: '';
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.career-bento__card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--card-accent) 34%, rgba(255,255,255,.9));
+  box-shadow: 0 18px 38px rgba(36, 44, 62, .105), inset 0 1px 0 rgba(255,255,255,.95);
+}
+.career-bento__card:hover::before { opacity: 1; }
+.career-bento__card > * { position: relative; z-index: 1; }
+.career-bento__card:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--card-accent) 55%, white);
+  outline-offset: 3px;
+}
+.career-bento__card.featured { grid-column: span 2; grid-row: auto; min-height: 235px; }
+.career-bento__card.wide { grid-column: span 2; min-height:170px; }
+.career-bento__topline { display:flex; align-items:center; gap:10px; }
+.career-bento__icon { display:grid; width:36px; height:36px; flex:none; place-items:center; border-radius:12px; color:var(--card-accent); background:color-mix(in srgb, var(--card-accent) 11%, white); }
+.career-bento__label { color:#778196; font-size:11px; font-weight:800; letter-spacing:.11em; line-height:1.2; text-transform:uppercase; }
+.career-bento__arrow { margin-left:auto; flex:none; color:#a0a8b7; transition:transform 180ms ease,color 180ms ease; }
+.career-bento__card:hover .career-bento__arrow { transform:translate(2px,-2px); color:var(--card-accent); }
+.career-bento__body { margin-top:18px; }
+.career-bento__metric { color:#172033; font-size:clamp(19px,2vw,26px); font-weight:800; letter-spacing:-.04em; line-height:1.2; }
+.career-bento__description { max-width:42ch; margin:7px 0 0; color:#69758a; font-size:13px; line-height:1.55; }
+.career-bento__visual { margin-top:auto; padding-top:18px; }
+.career-bento__footer { margin-top:auto; padding-top:14px; color:#798397; font-size:11px; font-weight:600; }
+.career-bento__skill-list { display:flex; flex-wrap:wrap; gap:7px; }
+.career-bento__skill { border:1px solid #f3decf; border-radius:999px; padding:5px 9px; color:#a64f15; background:#fff9f4; font-size:10px; font-weight:700; }
+.career-bento__status { display:flex; align-items:center; gap:7px; color:#657187; font-size:11px; font-weight:650; }
+.career-bento__status + .career-bento__status { margin-top:8px; }
+.career-bento__status-dot { width:7px; height:7px; flex:none; border-radius:50%; background:var(--dot-color,#e87524); }
+.career-bento__progress { height:5px; margin-top:5px; overflow:hidden; border-radius:99px; background:#edf0f4; }
+.career-bento__progress-fill { height:100%; border-radius:inherit; background:var(--card-accent); }
+@keyframes career-bento-arrive { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+@media (max-width: 950px) {
+  .career-bento { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .career-bento__card.featured { grid-column:span 2; grid-row:auto; min-height:255px; }
+}
+@media (max-width: 600px) {
+  .career-bento { grid-template-columns:minmax(0,1fr); gap:11px; }
+  .career-bento__card.featured,.career-bento__card.wide { grid-column:auto; min-height:0; }
+  .career-bento__card { min-height:155px; padding:17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .career-bento__card { animation:none; transition:none; }
+  .career-bento__card:hover,.career-bento__card:hover .career-bento__arrow { transform:none; }
+}
